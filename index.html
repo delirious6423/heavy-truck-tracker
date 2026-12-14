@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heavy Truck Sales vs. S&P 500 Recession Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131926;
+      --border: #232d42;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .meta { color: var(--muted); font-size: 0.85rem; }
+    .badge {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.03em;
+    }
+    .badge.expanding { background: rgba(34,197,94,0.16); color: var(--green); border: 1px solid var(--green); }
+    .badge.slowing { background: rgba(245,158,11,0.16); color: var(--amber); border: 1px solid var(--amber); }
+    .badge.warning { background: rgba(239,68,68,0.16); color: var(--red); border: 1px solid var(--red); }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.45rem; font-weight: 700; margin-top: 6px; }
+    .kpi-sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .chart-title { font-size: 1rem; font-weight: 600; margin: 0; }
+    button {
+      background: #1d2638;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    button:hover { border-color: var(--blue); }
+    .chart-box { width: 100%; height: 420px; }
+    .chart-box-sm { width: 100%; height: 300px; }
+    .stack { display: flex; flex-direction: column; gap: 20px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    footer { margin-top: 24px; color: var(--muted); font-size: 0.8rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Heavy Truck Sales vs. S&P 500 Recession Tracker</h1>
+        <div class="meta" id="updatedMeta">Loading data...</div>
+      </div>
+      <div id="signalBadge" class="badge">Loading</div>
+    </header>
+
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="stack">
+      <div class="card">
+        <div class="chart-header">
+          <h2 class="chart-title">Heavy Truck Sales (SAAR, Millions) vs. S&P 500 Close (with NBER Recessions)</h2>
+          <button id="scaleToggle">S&P 500 Scale: Log</button>
+        </div>
+        <div id="overlayChart" class="chart-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="chart-header">
+          <h2 class="chart-title">Heavy Truck Sales YoY % Change (-20% Recession Warning Threshold)</h2>
+        </div>
+        <div id="yoyChart" class="chart-box-sm"></div>
+      </div>
+
+      <div class="card">
+        <div class="chart-header">
+          <h2 class="chart-title">North American Class 8 Net Orders (ACT Research & FTR)</h2>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th>ACT Orders</th>
+              <th>ACT YoY %</th>
+              <th>FTR Orders</th>
+              <th>FTR YoY %</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="class8Body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer>
+      Data Sources: FRED (HTRUCKSSAAR, USREC), Stooq (^SPX month-end closes), Shiller S&P Composite (monthly averages, pre-1996 history), and manual ACT Research / FTR Class 8 order releases.
+    </footer>
+  </div>
+
+  <script>
+    let spxLogScale = true;
+    let trackerData = null;
+    let overlayChart = null;
+    let yoyChart = null;
+
+    function fmtPct(v) {
+      if (v === null || v === undefined) return "N/A";
+      return `${v > 0 ? "+" : ""}${v.toFixed(1)}%`;
+    }
+
+    function renderKPIs(data) {
+      const l = data.latest;
+      const c8 = (data.class8_orders || [])[0];
+      const badge = document.getElementById("signalBadge");
+      badge.textContent = l.signal.toUpperCase();
+      badge.className = "badge " + (
+        l.signal === "Recession Warning" ? "warning" :
+        l.signal === "Growth Slowing" ? "slowing" : "expanding"
+      );
+
+      document.getElementById("updatedMeta").textContent =
+        `Latest Observation: ${l.month} | Last Automated Sync: ${data.updated_utc}`;
+
+      const cards = [
+        { label: "Heavy Truck Sales (SAAR)", val: `${l.trucks_saar.toFixed(3)}M`, sub: `Month: ${l.month}` },
+        { label: "Truck Sales YoY %", val: fmtPct(l.yoy_pct), sub: "Trigger: <= -20.0%" },
+        { label: "12M Peak Drawdown", val: fmtPct(l.drawdown_12m_pct), sub: "Trigger: <= -20.0%" },
+        { label: "S&P 500 Close", val: l.sp500_close ? l.sp500_close.toLocaleString() : "N/A", sub: `YoY: ${fmtPct(l.sp500_yoy_pct)}` },
+        { label: "ACT Class 8 Orders", val: c8 ? c8.act_orders.toLocaleString() : "N/A", sub: c8 ? `${c8.month} (${fmtPct(c8.act_yoy_pct)} YoY)` : "" },
+        { label: "FTR Class 8 Orders", val: c8 ? c8.ftr_orders.toLocaleString() : "N/A", sub: c8 ? `${c8.month} (${fmtPct(c8.ftr_yoy_pct)} YoY)` : "" }
+      ];
+
+      document.getElementById("kpiGrid").innerHTML = cards.map(c => `
+        <div class="card">
+          <div class="kpi-label">${c.label}</div>
+          <div class="kpi-val">${c.val}</div>
+          <div class="kpi-sub">${c.sub}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderCharts(data) {
+      const months = data.series.map(d => d.month);
+      const trucks = data.series.map(d => d.trucks_saar);
+      const spx = data.series.map(d => d.sp500_close);
+      const yoy = data.series.map(d => d.yoy_pct);
+      const recAreas = (data.recessions || []).map(r => [{ xAxis: r[0] }, { xAxis: r[1] }]);
+
+      if (!overlayChart) overlayChart = echarts.init(document.getElementById("overlayChart"));
+      overlayChart.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis" },
+        legend: { textStyle: { color: "#e6edf7" } },
+        grid: { left: 55, right: 65, top: 40, bottom: 70 },
+        xAxis: { type: "category", data: months, axisLabel: { color: "#8b9bb4" } },
+        yAxis: [
+          { type: "value", name: "Trucks (M SAAR)", axisLabel: { color: "#38bdf8" }, splitLine: { lineStyle: { color: "#1e293b" } } },
+          { type: spxLogScale ? "log" : "value", name: "S&P 500", axisLabel: { color: "#22c55e" }, splitLine: { show: false } }
+        ],
+        dataZoom: [
+          { type: "inside", start: 45, end: 100 },
+          { type: "slider", start: 45, end: 100 }
+        ],
+        series: [
+          {
+            name: "Heavy Truck Sales (SAAR)",
+            type: "line",
+            yAxisIndex: 0,
+            showSymbol: false,
+            lineStyle: { color: "#38bdf8", width: 2 },
+            data: trucks,
+            markArea: { itemStyle: { color: "rgba(239, 68, 68, 0.14)" }, data: recAreas }
+          },
+          {
+            name: "S&P 500 Close",
+            type: "line",
+            yAxisIndex: 1,
+            showSymbol: false,
+            lineStyle: { color: "#22c55e", width: 1.8 },
+            data: spx
+          }
+        ]
+      });
+
+      if (!yoyChart) yoyChart = echarts.init(document.getElementById("yoyChart"));
+      yoyChart.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis" },
+        grid: { left: 55, right: 30, top: 25, bottom: 55 },
+        xAxis: { type: "category", data: months, axisLabel: { color: "#8b9bb4" } },
+        yAxis: { type: "value", name: "YoY %", axisLabel: { color: "#8b9bb4", formatter: "{value}%" }, splitLine: { lineStyle: { color: "#1e293b" } } },
+        dataZoom: [{ type: "inside", start: 45, end: 100 }, { type: "slider", start: 45, end: 100 }],
+        series: [
+          {
+            name: "Truck Sales YoY %",
+            type: "line",
+            showSymbol: false,
+            lineStyle: { color: "#f59e0b", width: 2 },
+            data: yoy,
+            markArea: { itemStyle: { color: "rgba(239, 68, 68, 0.14)" }, data: recAreas },
+            markLine: {
+              silent: true,
+              lineStyle: { color: "#ef4444", type: "dashed", width: 1.5 },
+              data: [{ yAxis: -20, name: "Recession Warning (-20%)" }, { yAxis: 0, lineStyle: { color: "#64748b" } }]
+            }
+          }
+        ]
+      });
+    }
+
+    function renderClass8(data) {
+      const tbody = document.getElementById("class8Body");
+      tbody.innerHTML = (data.class8_orders || []).map(r => `
+        <tr>
+          <td>${r.month}</td>
+          <td>${r.act_orders.toLocaleString()}</td>
+          <td>${fmtPct(r.act_yoy_pct)}</td>
+          <td>${r.ftr_orders.toLocaleString()}</td>
+          <td>${fmtPct(r.ftr_yoy_pct)}</td>
+          <td>${r.notes || ""}</td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("scaleToggle").addEventListener("click", () => {
+      spxLogScale = !spxLogScale;
+      document.getElementById("scaleToggle").textContent = `S&P 500 Scale: ${spxLogScale ? "Log" : "Linear"}`;
+      if (trackerData) renderCharts(trackerData);
+    });
+
+    window.addEventListener("resize", () => {
+      if (overlayChart) overlayChart.resize();
+      if (yoyChart) yoyChart.resize();
+    });
+
+    fetch("data/tracker.json")
+      .then(r => r.json())
+      .then(data => {
+        trackerData = data;
+        renderKPIs(data);
+        renderCharts(data);
+        renderClass8(data);
+      })
+      .catch(err => {
+        document.getElementById("updatedMeta").textContent = "Failed to load data/tracker.json. Run scripts/update_data.py first.";
+        console.error(err);
+      });
+  </script>
+</body>
+</html>

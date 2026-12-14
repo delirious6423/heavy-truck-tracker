@@ -1,0 +1,38 @@
+name: Update Macro Tracker Data
+
+on:
+  schedule:
+    # Runs every Monday at 14:00 UTC and on the 5th & 12th of each month (post-BEA release)
+    - cron: "0 14 * * 1"
+    - cron: "0 14 5,12 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch and rebuild tracker.json
+        run: python3 scripts/update_data.py
+
+      - name: Commit updated data if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/tracker.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(data): update heavy truck sales & S&P 500 data"
+            git push
+          else
+            echo "No data changes detected."
+          fi
