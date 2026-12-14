@@ -2,14 +2,23 @@
 
 A zero-backend, zero-API-key dashboard that overlays U.S. heavy truck sales
 (FRED `HTRUCKSSAAR`, millions of units, seasonally adjusted annual rate) with
-the S&P 500 monthly close (Stooq `^SPX`), NBER recession shading (FRED
-`USREC`), and a manual North American Class 8 net orders log (ACT Research /
-FTR).
+the S&P 500 (Shiller S&P Composite monthly averages), NBER recession shading
+(FRED `USREC`), and a manual North American Class 8 net orders log (ACT
+Research / FTR).
 
 > **Status: published.** Live site:
 > <https://delirious6423.github.io/heavy-truck-tracker/> —
 > source: <https://github.com/delirious6423/heavy-truck-tracker>.
 > It can also be run locally (below).
+
+## Coverage
+
+| Series | Coverage | Notes |
+|---|---|---|
+| Heavy Truck Sales (`HTRUCKSSAAR`) | 1967-01 → present | Monthly SAAR, millions of units |
+| S&P 500 | 1967-01 → present | Aligned to the trucks range; see Data sources |
+| NBER recessions (`USREC`) | 1967-01 → present | Rendered as shaded bands |
+| Class 8 net orders | 2025-01 → 2026-11 (23 records) | Manual ACT/FTR log, newest first |
 
 ## Signal logic
 
@@ -25,26 +34,65 @@ Computed in `scripts/update_data.py` from the monthly truck-sales series:
 
 - FRED `HTRUCKSSAAR` — Heavy Weight Truck Sales, SAAR (millions of units)
 - FRED `USREC` — NBER recession indicator (monthly)
-- Stooq `^SPX` — S&P 500 monthly closes (from the late 1990s)
-- Shiller S&P Composite via `datasets/s-and-p-500` — monthly S&P 500 levels
-  back to 1871 (monthly averages of daily closes). Fills the pre-Stooq
-  history (1967-1996) so the S&P line covers the full trucks range; where
-  both sources exist, Stooq month-end closes take precedence. Note the
-  definition change at the splice (~1996-11): averages before, closes after
-  (overlap median difference ≈1.4%).
+- **Shiller S&P Composite** via `datasets/s-and-p-500` (tidied CSV of Robert
+  Shiller's monthly workbook, auto-updated monthly) — **the production S&P
+  series**. Values are monthly *averages* of daily closes, from 1871; the
+  chart uses them from 1967-01 onward so the S&P line covers the full
+  trucks range with one consistent definition throughout.
+- Stooq `^SPX` — S&P 500 month-end closes, used **only as a gap filler** for
+  a month the Shiller dataset has not published yet. Stooq is frequently
+  anti-bot-blocked on CI runners (its challenge page parses to an empty
+  series); when that happens the chart is Shiller throughout, as currently
+  in production. Expect monthly-average values to differ from month-end
+  closes by ~1–2% in typical months.
 - `data/class8_orders.json` — manual ACT Research / FTR Class 8 orders log
-  (prepend a new record at the top when a new monthly release comes out)
+  (23 records, 2025-01 → 2026-11, newest first; YoY is `null` for 2025
+  records, which the dashboard shows as "N/A"). Prepend a new record at
+  the top when a new monthly preliminary release comes out.
+
+## Dashboard features
+
+- KPI cards: latest truck sales, YoY %, 12-month peak drawdown, S&P 500
+  level/YoY, and latest ACT/FTR Class 8 orders
+- Dual-axis overlay (trucks vs. S&P 500) with log/linear S&P scale toggle,
+  NBER recession shading, and zoom slider
+- Truck-sales YoY % chart with the −20% recession-warning threshold line
+- Class 8 orders table
+
+## How the pipeline works
+
+`scripts/update_data.py` (Python 3.10+, standard library only — no pip
+packages) fetches the FRED and S&P series, aligns them on the trucks'
+monthly calendar, computes YoY / 3-month change / 12-month drawdown and the
+signal above, and writes `data/tracker.json`, which `index.html` renders
+with Apache ECharts. If a fetch via `urllib` fails (FRED's CSV endpoint
+stalls HTTP/1.1 clients on some networks and CI runners), the script falls
+back to the system `curl` — preinstalled on GitHub's Ubuntu runners — so
+no extra dependency is introduced.
 
 ## Run locally
-
-Requires Python 3.10+ (standard library only, no pip packages):
 
 ```bash
 python3 scripts/update_data.py   # writes data/tracker.json
 python3 -m http.server 8000      # http://127.0.0.1:8000/
 ```
 
-## Automation (once published to GitHub)
+## Agent access (MCP)
+
+An stdlib-only [Model Context Protocol](https://modelcontextprotocol.io)
+server in `mcp/` gives AI agents native access to the dataset — latest
+metrics, series ranges, recession ranges, signal summary, Class 8 orders,
+and range stats as tools, plus `tracker://` resources:
+
+```bash
+python3 mcp/server.py            # registers as heavy-truck-tracker-mcp
+python3 mcp/test_server.py       # stdio smoke tests
+```
+
+See [`mcp/README.md`](mcp/README.md) for the tool list and client
+configuration (generic MCP and OpenCode examples).
+
+## Automation
 
 `.github/workflows/update-data.yml` runs `scripts/update_data.py` and commits
 the updated `data/tracker.json` back to the repo on:
@@ -53,4 +101,23 @@ the updated `data/tracker.json` back to the repo on:
 - The 5th and 12th of each month at 14:00 UTC (`0 14 5,12 * *`, post-BEA release)
 
 plus manual `workflow_dispatch` runs. GitHub Pages serves `index.html` from
-the repository root on the `main` branch.
+the repository root on the `main` branch (see `.nojekyll`).
+
+## Repository layout
+
+```
+heavy-truck-tracker/
+├── .github/workflows/update-data.yml   # scheduled data refresh
+├── data/class8_orders.json             # manual ACT/FTR orders log
+├── data/tracker.json                   # generated by scripts/update_data.py
+├── scripts/update_data.py              # data pipeline (stdlib only)
+├── mcp/server.py                       # MCP server for agent access (stdlib only)
+├── index.html                          # dashboard (GitHub Pages root)
+├── .nojekyll                           # serve files as-is, no Jekyll
+└── LICENSE                             # MIT
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE). Underlying data remains subject to its
+sources' terms (FRED, Shiller/`datasets/s-and-p-500`, ACT Research, FTR).

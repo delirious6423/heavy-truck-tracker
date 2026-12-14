@@ -21,9 +21,11 @@ STOOQ_SPX_URL = "https://stooq.com/q/d/l/?s=%5Espx&i=m"
 # Long-history S&P 500 supplement: tidied CSV of Robert Shiller's monthly
 # S&P Composite series (datasets/s-and-p-500, auto-updated monthly from
 # Shiller's workbook; monthly averages of daily closes, from 1871).
-# Stooq's ^SPX monthly file only starts in the late 1990s, so Shiller fills
-# 1967-1996 and covers months Stooq does not provide. Where both exist,
-# Stooq month-end closes take precedence (see fetch_spx_monthly).
+# Stooq's ^SPX monthly file only starts in the late 1990s and is often
+# anti-bot-blocked on CI runners, so Shiller is the production series:
+# monthly averages give one consistent definition for the full history
+# (1967-present), and Stooq only fills months Shiller has not published
+# yet (see fetch_spx_monthly).
 SHILLER_SPX_URL = "https://raw.githubusercontent.com/datasets/s-and-p-500/main/data/data.csv"
 
 
@@ -102,11 +104,12 @@ def parse_shiller_csv(text: str) -> dict[str, float]:
 def fetch_spx_monthly() -> dict[str, float]:
     """S&P 500 monthly levels with full history.
 
-    Shiller (monthly averages, from 1871) provides the base series; Stooq
-    month-end closes override it for the months Stooq covers (from the
-    late 1990s). If either source is unreachable or returns non-CSV
-    content (e.g. Stooq's anti-bot page parses to an empty dict), the
-    other still provides coverage.
+    Shiller monthly averages (from 1871) are the production series — one
+    consistent definition across the whole chart. Stooq month-end closes
+    only fill gaps Shiller has not published yet (e.g. the newest month).
+    If either source is unreachable or returns non-CSV content (e.g.
+    Stooq's anti-bot page parses to an empty dict), the other still
+    provides coverage.
     """
     stooq: dict[str, float] = {}
     try:
@@ -118,7 +121,7 @@ def fetch_spx_monthly() -> dict[str, float]:
         shiller = parse_shiller_csv(fetch_text(SHILLER_SPX_URL))
     except Exception:
         shiller = {}
-    return {**shiller, **stooq}
+    return {**stooq, **shiller}
 
 
 def build_recession_ranges(usrec: dict[str, float], min_ym: str) -> list[list[str]]:

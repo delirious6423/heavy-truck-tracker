@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-14T22:19:54Z",
+  "updated_utc": "2026-12-14T22:26:20Z",
   "latest": {
     "month": "2026-11",
     "trucks_saar": 0.503,
@@ -52,7 +52,183 @@
       "act_yoy_pct": 192.1,
       "ftr_orders": 50100,
       "ftr_yoy_pct": 147.0,
-      "notes": "Preliminary North American Class 8 net orders surge ahead of EPA 2027 standards."
+      "notes": "Historic order surge (+192% ACT / +147% FTR) driven by massive fleet EPA 2027 pre-buy cycle"
+    },
+    {
+      "month": "2026-10",
+      "act_orders": 32400,
+      "act_yoy_pct": 7.3,
+      "ftr_orders": 31000,
+      "ftr_yoy_pct": 7.3,
+      "notes": "Accelerating order placement for early 2027 deliveries"
+    },
+    {
+      "month": "2026-09",
+      "act_orders": 27800,
+      "act_yoy_pct": 9.9,
+      "ftr_orders": 26400,
+      "ftr_yoy_pct": 9.5,
+      "notes": "2027 order books open early with strong demand"
+    },
+    {
+      "month": "2026-08",
+      "act_orders": 18100,
+      "act_yoy_pct": 10.4,
+      "ftr_orders": 17500,
+      "ftr_yoy_pct": 10.8,
+      "notes": "Pre-season inquiry surge from private carrier fleets"
+    },
+    {
+      "month": "2026-07",
+      "act_orders": 15900,
+      "act_yoy_pct": 17.8,
+      "ftr_orders": 15200,
+      "ftr_yoy_pct": 16.0,
+      "notes": "OEM production slots filling steadily through Q4"
+    },
+    {
+      "month": "2026-06",
+      "act_orders": 16500,
+      "act_yoy_pct": 18.7,
+      "ftr_orders": 15800,
+      "ftr_yoy_pct": 17.9,
+      "notes": "Pre-buy strategy modeling begins across large fleets"
+    },
+    {
+      "month": "2026-05",
+      "act_orders": 17200,
+      "act_yoy_pct": 16.2,
+      "ftr_orders": 16600,
+      "ftr_yoy_pct": 14.5,
+      "notes": "Initial carrier discussions on EPA 2027 engine pre-buy"
+    },
+    {
+      "month": "2026-04",
+      "act_orders": 18400,
+      "act_yoy_pct": 17.9,
+      "ftr_orders": 17900,
+      "ftr_yoy_pct": 17.8,
+      "notes": "Order pacing reflects stable freight supply"
+    },
+    {
+      "month": "2026-03",
+      "act_orders": 22300,
+      "act_yoy_pct": 16.8,
+      "ftr_orders": 21500,
+      "ftr_yoy_pct": 17.5,
+      "notes": "Strong Q1 fleet capex execution"
+    },
+    {
+      "month": "2026-02",
+      "act_orders": 21500,
+      "act_yoy_pct": 18.1,
+      "ftr_orders": 20800,
+      "ftr_yoy_pct": 19.5,
+      "notes": "Consistent carrier replenishment pacing"
+    },
+    {
+      "month": "2026-01",
+      "act_orders": 20100,
+      "act_yoy_pct": 12.9,
+      "ftr_orders": 19400,
+      "ftr_yoy_pct": 14.8,
+      "notes": "Healthy start to 2026 order book"
+    },
+    {
+      "month": "2025-12",
+      "act_orders": 26500,
+      "act_yoy_pct": null,
+      "ftr_orders": 25100,
+      "ftr_yoy_pct": null,
+      "notes": "Year-end tax and fleet depreciation planning"
+    },
+    {
+      "month": "2025-11",
+      "act_orders": 19550,
+      "act_yoy_pct": null,
+      "ftr_orders": 20280,
+      "ftr_yoy_pct": null,
+      "notes": "Moderate November order volume baseline"
+    },
+    {
+      "month": "2025-10",
+      "act_orders": 30200,
+      "act_yoy_pct": null,
+      "ftr_orders": 28900,
+      "ftr_yoy_pct": null,
+      "notes": "Peak annual order season kicks off strongly"
+    },
+    {
+      "month": "2025-09",
+      "act_orders": 25300,
+      "act_yoy_pct": null,
+      "ftr_orders": 24100,
+      "ftr_yoy_pct": null,
+      "notes": "Initial 2026 build slot reservations open"
+    },
+    {
+      "month": "2025-08",
+      "act_orders": 16400,
+      "act_yoy_pct": null,
+      "ftr_orders": 15800,
+      "ftr_yoy_pct": null,
+      "notes": "Late summer pickup ahead of autumn ordering season"
+    },
+    {
+      "month": "2025-07",
+      "act_orders": 13500,
+      "act_yoy_pct": null,
+      "ftr_orders": 13100,
+      "ftr_yoy_pct": null,
+      "notes": "Summer factory shutdowns; order pacing normal"
+    },
+    {
+      "month": "2025-06",
+      "act_orders": 13900,
+      "act_yoy_pct": null,
+      "ftr_orders": 13400,
+      "ftr_yoy_pct": null,
+      "notes": "Mid-year lull in build slot commitments"
+    },
+    {
+      "month": "2025-05",
+      "act_orders": 14800,
+      "act_yoy_pct": null,
+      "ftr_orders": 14500,
+      "ftr_yoy_pct": null,
+      "notes": "Carrier capex disciplined amid fuel volatility"
+    },
+    {
+      "month": "2025-04",
+      "act_orders": 15600,
+      "act_yoy_pct": null,
+      "ftr_orders": 15200,
+      "ftr_yoy_pct": null,
+      "notes": "Spring freight volume softening moderates orders"
+    },
+    {
+      "month": "2025-03",
+      "act_orders": 19100,
+      "act_yoy_pct": null,
+      "ftr_orders": 18300,
+      "ftr_yoy_pct": null,
+      "notes": "Q1 seasonal order surge inline with forecast"
+    },
+    {
+      "month": "2025-02",
+      "act_orders": 18200,
+      "act_yoy_pct": null,
+      "ftr_orders": 17400,
+      "ftr_yoy_pct": null,
+      "notes": "Carriers maintaining controlled replacement cycles"
+    },
+    {
+      "month": "2025-01",
+      "act_orders": 17800,
+      "act_yoy_pct": null,
+      "ftr_orders": 16900,
+      "ftr_yoy_pct": null,
+      "notes": "Early year fleet replacement intake steady"
     }
   ],
   "series": [
