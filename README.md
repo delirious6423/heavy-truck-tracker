@@ -6,9 +6,10 @@ the S&P 500 monthly close (Stooq `^SPX`), NBER recession shading (FRED
 `USREC`), and a manual North American Class 8 net orders log (ACT Research /
 FTR).
 
-> **Status: local scaffold only — not yet published.** When deployed, the live
-> site will be at <https://delirious6423.github.io/heavy-truck-tracker/>.
-> Run it locally (below) until a GitHub repository and Pages site are created.
+> **Status: published.** Live site:
+> <https://delirious6423.github.io/heavy-truck-tracker/> —
+> source: <https://github.com/delirious6423/heavy-truck-tracker>.
+> It can also be run locally (below).
 
 ## Signal logic
 
