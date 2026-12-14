@@ -4,6 +4,8 @@
 import csv
 import io
 import json
+import shutil
+import subprocess
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,8 +29,31 @@ SHILLER_SPX_URL = "https://raw.githubusercontent.com/datasets/s-and-p-500/main/d
 
 def fetch_text(url: str) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": "heavy-truck-tracker/1.0"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return resp.read().decode("utf-8")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return resp.read().decode("utf-8")
+    except Exception:
+        # FRED's CSV endpoint stalls HTTP/1.1 clients (urllib) from some
+        # networks (observed locally and on GitHub Actions runners: read
+        # timeout waiting for the status line), while HTTP/2 works fine.
+        # Fall back to the system curl (preinstalled on GitHub's Ubuntu
+        # runners) before giving up. Still zero pip dependencies.
+        curl = shutil.which("curl")
+        if curl is None:
+            raise
+        # NOTE: no custom -A/User-Agent here: FRED resets HTTP/2 streams
+        # carrying one (observed), while curl's default UA succeeds.
+        result = subprocess.run(
+            [curl, "-fsSL", "--retry", "3", "--retry-all-errors",
+             "--retry-delay", "5", "--max-time", "120", url],
+            capture_output=True, timeout=300, check=False,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"curl fallback failed ({result.returncode}) for {url}: "
+                f"{result.stderr.decode('utf-8', 'replace')[:200]}"
+            ) from None
+        return result.stdout.decode("utf-8")
 
 
 def parse_fred_csv(text: str) -> dict[str, float]:
